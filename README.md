@@ -1,0 +1,1 @@
+# akilliotopark_iotprojesi
