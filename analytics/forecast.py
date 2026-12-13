@@ -8,6 +8,7 @@ from prophet import Prophet
 
 CAPACITY = 10
 DEFAULT_DB_PATH = Path(__file__).resolve().parent / "sim.db"
+MIN_HOURS_FOR_FORECAST = 48  # bundan az saatlik veriyle Prophet anlamli tahmin uretemez
 
 def load_hourly_series(db_path: Path, capacity: int = CAPACITY) -> pd.DataFrame:
     """SQLite entry_log tablosundan saatlik doluluk serisi (ds, y) üretir."""
@@ -28,13 +29,15 @@ def load_hourly_series(db_path: Path, capacity: int = CAPACITY) -> pd.DataFrame:
     finally:
         conn.close()
 
-        if df.empty:
-            now_hour = datetime.now().replace(minute=0, second=0, microsecond=0)
-            df = pd.DataFrame({"ds": [now_hour], "y": [0.0]})
-        df["ds"] = pd.to_datetime(df["saat"])
-        df = df.set_index("ds")[["doluluk"]].sort_index()
+    # veritabani bos ise (henuz hic giris/cikis yok) tek satirlik bos seri dondur
+    if df.empty:
+        now_hour = datetime.now().replace(minute=0, second=0, microsecond=0)
+        return pd.DataFrame({"ds": [now_hour], "y": [0.0]})
 
-        #eksik saatleri önceki doluluk değeriyle tamamla
+    df["ds"] = pd.to_datetime(df["saat"])
+    df = df.set_index("ds")[["doluluk"]].sort_index()
+
+    # eksik saatleri onceki doluluk degeriyle tamamla
     full_idx = pd.date_range(start=df.index.min(), end=df.index.max(), freq="h")
     df = df.reindex(full_idx)
     df["doluluk"] = df["doluluk"].ffill().fillna(0.0).clip(0, capacity)
@@ -44,7 +47,7 @@ def load_hourly_series(db_path: Path, capacity: int = CAPACITY) -> pd.DataFrame:
     return out
 
 
-def evaluate_mae(df: pd.DataFrame, horizon_hours: int = 168) -> float | None:
+def evaluate_mae(df: pd.DataFrame, horizon_hours: int = 168, capacity: int = CAPACITY) -> float | None:
     """Son horizon_hours (varsayilan 7 gun = 168 saat) icin MAE hesaplar."""
     if len(df) <= horizon_hours + 24:
         return None
@@ -57,7 +60,7 @@ def evaluate_mae(df: pd.DataFrame, horizon_hours: int = 168) -> float | None:
 
     future = test_df[["ds"]].copy()
     forecast = model.predict(future)
-    preds = np.clip(forecast["yhat"].to_numpy(), 0, CAPACITY)
+    preds = np.clip(forecast["yhat"].to_numpy(), 0, capacity)
     actuals = test_df["y"].to_numpy()
 
     mae = float(np.mean(np.abs(actuals - preds)))
@@ -67,7 +70,10 @@ def evaluate_mae(df: pd.DataFrame, horizon_hours: int = 168) -> float | None:
 def run_forecast(db_path: Path = DEFAULT_DB_PATH, periods: int = 168, capacity: int = CAPACITY) -> dict:
     """Modeli egitir, MAE hesaplar ve gelecek tahmini + Cuma 14:00 ozetini dondurur."""
     series_df = load_hourly_series(db_path=db_path, capacity=capacity)
-    mae = evaluate_mae(series_df, horizon_hours=min(168, max(24, len(series_df) // 4)))
+    if len(series_df) < MIN_HOURS_FOR_FORECAST:
+        # Prophet icin yeterli gecmis yok: panel cokmesin, tahmin bolumu bilgi mesaji gostersin
+        return {"history": series_df, "forecast": None, "mae": None, "friday_14": None}
+    mae = evaluate_mae(series_df, horizon_hours=min(168, max(24, len(series_df) // 4)), capacity=capacity)
 
     model = Prophet(weekly_seasonality=True, daily_seasonality=True)
     model.fit(series_df)
