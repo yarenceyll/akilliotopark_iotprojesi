@@ -11,8 +11,12 @@ from forecast import CAPACITY, run_forecast
 DEFAULT_DB_PATH = Path(__file__).resolve().parent / "sim.db"
 
 # TEK KONFİGÜRASYON NOKTASI
-# Başlangıçta sim.db -> 18 Aralık'ta ../server/parking.db yap !!!!!!!!!!!!!!!!!!
+# DB_PATH: canlı kısım (anlık doluluk, son olaylar, çıkış butonu) bu dosyadan okunur.
+#   Başlangıçta sim.db; 18 Aralık'ta aşağıdaki satırı ../server/parking.db yap.
+# FORECAST_DB_PATH: Prophet tahmini HER ZAMAN 30 günlük sentetik veriyle (sim.db) eğitilir.
+#   Canlı parking.db'de demo günü sadece birkaç satır olur, onunla tahmin anlamsız çıkar.
 DB_PATH = Path(__file__).resolve().parent / "sim.db"
+FORECAST_DB_PATH = Path(__file__).resolve().parent / "sim.db"
 API_URL = "http://localhost:8000"
 REFRESH_SECONDS = 3
 
@@ -246,9 +250,10 @@ st.divider()
 #prophet tahmin grafiği ve demo öngörüsü
 st.subheader("Zaman Serisi Doluluk Tahmini (Prophet)")
 
-if DB_PATH.exists():
-    db_mtime = DB_PATH.stat().st_mtime
-    fc_out = cached_forecast(str(DB_PATH), db_mtime, CAPACITY)
+if FORECAST_DB_PATH.exists():
+    db_mtime = FORECAST_DB_PATH.stat().st_mtime
+    fc_out = cached_forecast(str(FORECAST_DB_PATH), db_mtime, CAPACITY)
+    st.caption(f"Tahmin verisi: `{FORECAST_DB_PATH.name}` (sentetik, 30 gün)")
 
     c_info1, c_info2 = st.columns([1, 2])
     mae_val = fc_out.get("mae")
@@ -258,8 +263,12 @@ if DB_PATH.exists():
     if fri_info:
         c_info2.success(f"**Demo Tahmin Senaryosu:** {fri_info['sentence']} ({fri_info['ds']})")
 
+    if fc_out.get("forecast") is None:
+        st.info("Tahmin için yeterli geçmiş veri yok (en az 48 saatlik kayıt gerekir).")
+        st.stop()
+
     horizon = st.radio("Tahmin Penceresi", options=[24, 48], index=1, horizontal=True, format_func=lambda h: f"Gelecek {h} Saat")
     fig = build_forecast_chart(fc_out["forecast"], fc_out["history"], horizon_hours=horizon, capacity=CAPACITY)
     st.plotly_chart(fig, width="stretch")
 else:
-    st.warning(f"Veritabanı dosyası bulunamadı: `{DB_PATH}`")
+    st.warning(f"Veritabanı dosyası bulunamadı: `{FORECAST_DB_PATH}`")

@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+python-multipart
+requests
+opencv-python
+numpy
+ultralytics
+easyocr
+inference-sdk
