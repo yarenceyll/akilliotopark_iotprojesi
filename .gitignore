@@ -1,3 +1,16 @@
 __pycache__/
 .venv/
 .DS_Store
+*.pyc
+.env
+
+# Yerel / kişisel dosyalar (repoya girmesin)
+parking.db
+server/debug/
+server/gercek_test/
+server/plaka_boy_testi/
+server/ocr_results.csv
+server/models/*.pt
+
+# Word geçici kilit dosyaları
+~$*
