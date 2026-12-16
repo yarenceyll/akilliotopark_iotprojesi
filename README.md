@@ -80,6 +80,19 @@ Panel varsayılan olarak 30 günlük sentetik veriyle (`sim.db`) açılır. Canl
 | Kişi B | Yapay zeka ve backend: plaka tespiti, OCR, whitelist, FastAPI, SQLite | Yaren Naz Kahyaoğlu |
 | Kişi C | Veri ve analitik: sentetik veri, Prophet, Streamlit paneli, repo | Yaren Ceylan |
 
+## Proje durumu
+
+| İş | Durum |
+|---|---|
+| Sunucu: plaka tespiti, OCR, whitelist, SQLite, FastAPI | Tamam |
+| Analitik: sentetik veri, Prophet tahmini, Streamlit paneli | Tamam |
+| ESP32-CAM firmware (kamera, servo, LED, buzzer) | Kod yazıldı, maket üzerinde denenecek |
+| Sunucu ile ESP32 uçtan uca entegrasyon | Devam ediyor |
+| Plaka boyu ve süre ölçümleri (rapor tabloları) | Devam ediyor |
+| Proje raporu | Bölümler birleştiriliyor |
+
+Gerçek ESP32 ile çalıştırmak için `firmware/README.md` dosyasına bakın.
+
 ## Veri hakkında not
 
 Tahmin modeli 30 günlük **sentetik** veriyle (`analytics/sim.db`) eğitilmiştir. Gerçek saha verisi toplamak mümkün olmadığı için sistemin gerçek veriyle nasıl çalışacağını göstermek amacıyla üretilmiştir. Canlı demo sırasında oluşan olaylar `server/parking.db` içine yazılır.
