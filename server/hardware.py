@@ -1,6 +1,6 @@
-"""Donanım arayüzü. Kişi A gerçek fonksiyonları yazana kadar MOCK_HARDWARE=1 ile sahte çalışır.
+"""Donanım arayüzü. MOCK_HARDWARE=1 iken ESP32 olmadan sahte kamera ve bariyerle çalışır.
 
-Sözleşme (A ile ortak karar, değişmemeli):
+Firmware ile ortak arayüz:
     capture_image() -> bytes   JPEG baytları; hata olursa None
     open_barrier()  -> bool    komut başarılıysa True
     close_barrier() -> bool

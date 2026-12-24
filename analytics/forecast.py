@@ -6,9 +6,9 @@ import numpy as np
 import pandas as pd
 from prophet import Prophet
 
-CAPACITY = 10
+CAPACITY = 4
 DEFAULT_DB_PATH = Path(__file__).resolve().parent / "sim.db"
-MIN_HOURS_FOR_FORECAST = 48  # bundan az saatlik veriyle Prophet anlamli tahmin uretemez
+MIN_HOURS_FOR_FORECAST = 48  # daha az saatlik veriyle Prophet anlamlı tahmin üretemez
 
 def load_hourly_series(db_path: Path, capacity: int = CAPACITY) -> pd.DataFrame:
     """SQLite entry_log tablosundan saatlik doluluk serisi (ds, y) üretir."""
@@ -29,7 +29,7 @@ def load_hourly_series(db_path: Path, capacity: int = CAPACITY) -> pd.DataFrame:
     finally:
         conn.close()
 
-    # veritabani bos ise (henuz hic giris/cikis yok) tek satirlik bos seri dondur
+    # veritabanı boşsa (henüz giriş/çıkış yoksa) tek satırlık sıfır değerli seri döndür
     if df.empty:
         now_hour = datetime.now().replace(minute=0, second=0, microsecond=0)
         return pd.DataFrame({"ds": [now_hour], "y": [0.0]})
@@ -37,7 +37,7 @@ def load_hourly_series(db_path: Path, capacity: int = CAPACITY) -> pd.DataFrame:
     df["ds"] = pd.to_datetime(df["saat"])
     df = df.set_index("ds")[["doluluk"]].sort_index()
 
-    # eksik saatleri onceki doluluk degeriyle tamamla
+    # eksik saatleri önceki doluluk değeriyle tamamla
     full_idx = pd.date_range(start=df.index.min(), end=df.index.max(), freq="h")
     df = df.reindex(full_idx)
     df["doluluk"] = df["doluluk"].ffill().fillna(0.0).clip(0, capacity)
@@ -48,7 +48,7 @@ def load_hourly_series(db_path: Path, capacity: int = CAPACITY) -> pd.DataFrame:
 
 
 def evaluate_mae(df: pd.DataFrame, horizon_hours: int = 168, capacity: int = CAPACITY) -> float | None:
-    """Son horizon_hours (varsayilan 7 gun = 168 saat) icin MAE hesaplar."""
+    """Son horizon_hours (varsayılan 7 gün = 168 saat) için MAE hesaplar."""
     if len(df) <= horizon_hours + 24:
         return None
 
@@ -68,10 +68,10 @@ def evaluate_mae(df: pd.DataFrame, horizon_hours: int = 168, capacity: int = CAP
 
 
 def run_forecast(db_path: Path = DEFAULT_DB_PATH, periods: int = 168, capacity: int = CAPACITY) -> dict:
-    """Modeli egitir, MAE hesaplar ve gelecek tahmini + Cuma 14:00 ozetini dondurur."""
+    """Modeli eğitir, MAE hesaplar, gelecek tahminini ve Cuma 14:00 özetini döndürür."""
     series_df = load_hourly_series(db_path=db_path, capacity=capacity)
     if len(series_df) < MIN_HOURS_FOR_FORECAST:
-        # Prophet icin yeterli gecmis yok: panel cokmesin, tahmin bolumu bilgi mesaji gostersin
+        # Prophet için yeterli geçmiş yok: forecast=None döner, panel bilgi mesajı gösterir
         return {"history": series_df, "forecast": None, "mae": None, "friday_14": None}
     mae = evaluate_mae(series_df, horizon_hours=min(168, max(24, len(series_df) // 4)), capacity=capacity)
 

@@ -29,10 +29,10 @@ Panel her 3 saniyede bir yenilenir. Önce sunucuya (`http://localhost:8000/statu
 
 | Değişken | Ne için | Varsayılan |
 |---|---|---|
-| `DB_PATH` | Canlı kısım: anlık doluluk, son olaylar, çıkış butonu | `sim.db` |
+| `DB_PATH` | Canlı kısım: anlık doluluk, son olaylar, çıkış butonu | `../server/parking.db` |
 | `FORECAST_DB_PATH` | Prophet tahmini | `sim.db` |
 
-Sunucuyla canlı çalışırken yalnızca `DB_PATH` değeri `../server/parking.db` yapılır. Tahmin her zaman sentetik veriden hesaplanır, çünkü canlı veritabanında demo sırasında yalnızca birkaç satır olur ve bununla anlamlı bir model eğitilemez.
+Sunucu olmadan denemek için yalnızca `DB_PATH` değeri `sim.db` yapılır. Tahmin her zaman sentetik veriden hesaplanır, çünkü canlı veritabanında demo sırasında yalnızca birkaç satır olur ve bununla anlamlı bir model eğitilemez.
 
 ## Veritabanı şeması
 

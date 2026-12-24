@@ -1,8 +1,8 @@
-"""SQLite katmanı. Şema Gün 4'te Kişi C ile kesinleşecek.
+"""SQLite katmanı: şema ve yardımcı fonksiyonlar.
 
 Tablolar:
   plates     : kayıtlı (whitelist) plakalar
-  entry_log  : her giriş/çıkış/red olayı (zaman serisi, C'nin Prophet/panel verisi)
+  entry_log  : her giriş/çıkış/red olayı (zaman serisi; panel ve Prophet tahmini için kaynak)
 Doluluk, entry_log'dan hesaplanır (giriş sayısı - çıkış sayısı), ayrı sayaç tutulmaz.
 """
 import sqlite3
