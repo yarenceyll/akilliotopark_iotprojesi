@@ -12,7 +12,7 @@ Kod: `esp32_cam_otopark/esp32_cam_otopark.ino`
 | `GET /open` | Bariyeri açar, yeşil LED yanar. 10 sn içinde `/close` gelmezse kendiliğinden kapanır |
 | `GET /close` | Bariyeri kapatır, yeşil LED söner |
 | `GET /deny` | Kırmızı LED + buzzer 1 sn. Bariyer kapalı kalır |
-| `GET /status` | Bariyer durumu, Wi-Fi sinyali, çalışma süresi (JSON) |
+| `GET /status` | Bariyer durumu, IR araç algılama, çıkış sayacı, Wi-Fi sinyali, çalışma süresi (JSON) |
 
 `/open`, `/close`, `/deny` yanıtı `{"ok":true}` olur. Sunucu tarafı: `server/hardware.py`.
 
@@ -25,6 +25,7 @@ Kod: `esp32_cam_otopark/esp32_cam_otopark.ino`
 | Buzzer | 15 | Ret sinyali. Çalışmazsa koddaki `BUZZER_LOW_AKTIF` değerini değiştir |
 | Kırmızı LED | 2 | 220 Ω dirençle, ret |
 | Flash LED | 4 | Sürekli kapalı tutulur |
+| IR sensör | 3 (U0R) | Çıkan aracı algılar, bariyeri açar ve çıkış sayacını artırır |
 
 GPIO 12 ve 16 kullanılmaz (boot ve PSRAM pinleri). Servo besleme hattına 1000 µF kondansatör bağlanır, yoksa servo hareket edince kart resetlenir.
 

@@ -10,12 +10,12 @@ from forecast import CAPACITY, run_forecast
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parent / "sim.db"
 
-# TEK KONFİGÜRASYON NOKTASI
+# Veri kaynağı ayarları
 # DB_PATH: canlı kısım (anlık doluluk, son olaylar, çıkış butonu) bu dosyadan okunur.
-#   Başlangıçta sim.db; 18 Aralık'ta aşağıdaki satırı ../server/parking.db yap.
-# FORECAST_DB_PATH: Prophet tahmini HER ZAMAN 30 günlük sentetik veriyle (sim.db) eğitilir.
-#   Canlı parking.db'de demo günü sadece birkaç satır olur, onunla tahmin anlamsız çıkar.
-DB_PATH = Path(__file__).resolve().parent / "sim.db"
+#   Sunucu olmadan denemek için sim.db dosyasına yönlendirilebilir.
+# FORECAST_DB_PATH: Prophet tahmini her zaman 30 günlük sentetik veriyle (sim.db) eğitilir.
+#   Canlı parking.db anlamlı bir tahmin için yeterli geçmiş veri içermez.
+DB_PATH = Path(__file__).resolve().parent.parent / "server" / "parking.db"
 FORECAST_DB_PATH = Path(__file__).resolve().parent / "sim.db"
 API_URL = "http://localhost:8000"
 REFRESH_SECONDS = 3
@@ -24,6 +24,27 @@ st.set_page_config(
     page_title="Akıllı Otopark — Doluluk ve Tahmin Paneli",
     page_icon="🅿️",
     layout="wide",
+)
+
+st.markdown(
+    """
+    <style>
+    /* Yenileme sirasindaki fade-in / fade-out (soluklasma) efektini kapatir */
+    [data-stale="true"],
+    [data-stale="true"] * {
+        opacity: 1 !important;
+        transition: none !important;
+        animation: none !important;
+    }
+
+    /* Eleman kapsayicisindaki gecis animasyonunu kapatir */
+    [data-testid="stElementContainer"],
+    .element-container {
+        transition: none !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
 )
 
 
@@ -45,7 +66,7 @@ def fetch_status_from_db(db_path: Path, capacity: int = CAPACITY) -> dict:
         occupancy = int(row[0]) if row is not None else 0
         occupancy = max(0, min(capacity, occupancy))
 
-        #içeride kalan plakaları tahmini olarak çıkar (son entry olup sonrasında exit/denied olmayanlar)
+        # içerideki plakaları belirle (girişi olup sonrasında çıkışı olmayanlar)
         cur.execute("""
             SELECT plate, event, id FROM entry_log
             WHERE plate IS NOT NULL AND plate != '' AND event IN ('entry', 'exit')
@@ -147,7 +168,7 @@ def build_forecast_chart(forecast_df: pd.DataFrame, history_df: pd.DataFrame, ho
             )
         )
 
-    #gerçekleşen / son saatlik doluluk
+    # gerçekleşen / son saatlik doluluk
     if not hist_win.empty:
         fig.add_trace(
             go.Scatter(
@@ -159,7 +180,7 @@ def build_forecast_chart(forecast_df: pd.DataFrame, history_df: pd.DataFrame, ho
             )
         )
 
-    #prophet tahmin eğrisi
+    # Prophet tahmin eğrisi
     if not fut_win.empty:
         fig.add_trace(
             go.Scatter(
@@ -171,7 +192,7 @@ def build_forecast_chart(forecast_df: pd.DataFrame, history_df: pd.DataFrame, ho
             )
         )
 
-    #maksimum kapasite çizgisi
+    # maksimum kapasite çizgisi
     fig.add_hline(
         y=capacity,
         line_dash="dash",
@@ -247,7 +268,7 @@ live_section()
 
 st.divider()
 
-#prophet tahmin grafiği ve demo öngörüsü
+# Prophet tahmin grafiği ve örnek tahmin
 st.subheader("Zaman Serisi Doluluk Tahmini (Prophet)")
 
 if FORECAST_DB_PATH.exists():
