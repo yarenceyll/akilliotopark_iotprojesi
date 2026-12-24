@@ -1,13 +1,13 @@
-"""Sahte ESP32-CAM: gercek ESP32 gelene kadar sunucuyu test etmek icin.
+"""Sahte ESP32-CAM: sunucuyu gerçek donanım olmadan test etmek için HTTP uç noktalarını taklit eder.
 
-Calistir:   python fake_esp32.py
+Çalıştırma: python fake_esp32.py
 Adresler:   /capture /open /close /deny /status   (port 9000)
 
-/capture ne dondurur?
-  1) PHONE_SHOT_URL ayarliysa telefondan canli kare ceker (ornek: Android "IP Webcam"
-     uygulamasi -> http://192.168.1.50:8080/shot.jpg)
-  2) yoksa FOTO_KLASORU icindeki fotograflari sirayla dondurur (bitince basa doner)
-  3) siradaki fotografi elle secmek icin: http://localhost:9000/sec?dosya=34ABC123_3cm.jpg
+/capture yanıtının kaynağı:
+  1) PHONE_SHOT_URL ayarlıysa telefondan canlı kare alınır (örnek: Android "IP Webcam"
+     uygulaması -> http://192.168.1.50:8080/shot.jpg)
+  2) Aksi halde FOTO_KLASORU içindeki fotoğraflar sırayla döndürülür (sona gelince başa döner)
+  3) Sıradaki fotoğrafı elle seçmek için: http://localhost:9000/sec?dosya=34ABC123_3cm.jpg
 """
 import json
 import os
@@ -32,7 +32,7 @@ def klasor_fotolari():
 
 
 def siradaki_foto():
-    """(bytes, dosya_adi) dondurur, foto yoksa (None, None)."""
+    """(bytes, dosya_adi) döndürür, fotoğraf yoksa (None, None)."""
     if durum["secili"]:
         ad = durum["secili"]
         durum["secili"] = None

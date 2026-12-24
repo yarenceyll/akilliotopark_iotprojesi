@@ -1,6 +1,6 @@
 # Edge-AI Destekli Akıllı Otopark ve Doluluk Ön-Kestirim Platformu
 
-Maket ölçeğinde bir akıllı otopark prototipi. Giriş kapısındaki ESP32-CAM aracın plakasını görüntüler, sunucu plakayı okuyup kayıtlı olup olmadığına karar verir ve bariyer buna göre açılır ya da kırmızı LED ve buzzer devreye girer. Tüm olaylar SQLite'a yazılır, panel anlık doluluğu gösterir ve geçmiş verilerden gelecek saatler için doluluk tahmini üretir.
+Maket ölçeğinde bir akıllı otopark prototipi. Giriş kapısındaki ESP32-CAM aracın plakasını görüntüler, sunucu plakayı okuyup kayıtlı olup olmadığına karar verir ve bariyer buna göre açılır ya da kırmızı LED ve buzzer devreye girer. Tüm olaylar SQLite'a yazılır, panel anlık doluluğu gösterir ve sentetik geçmiş verilerden gelecek saatler için doluluk tahmini üretir.
 
 
 ## Sistem mimarisi
@@ -27,11 +27,13 @@ flowchart LR
 
 Aracın girişte izlediği yol:
 
-1. Araç kapıya gelir, sunucu ESP32-CAM'den fotoğraf ister.
+1. Sunucu ESP32-CAM'den düzenli aralıklarla görüntü alır, araç kapıya geldiğinde görüntüyü işler.
 2. Plaka bölgesi bulunur ve OCR ile okunur.
 3. Plaka kayıtlı plakalar listesiyle (whitelist) karşılaştırılır.
 4. Kayıtlıysa bariyer açılır ve 4 saniye sonra kapanır, değilse kırmızı LED ve buzzer çalışır.
-5. Olay `entry_log` tablosuna yazılır, panel doluluğu ve tahmini günceller.
+5. Olay `entry_log` tablosuna yazılır, panel anlık doluluğu günceller.
+
+Çıkışta IR sensör aracı algılar, ESP32 bariyeri açar ve sunucu çıkışı kaydeder. Çıkışta plaka okunmaz; en uzun süredir içeride olan araç çıkmış sayılır.
 
 ## Depo yapısı
 
@@ -60,7 +62,7 @@ pip install -r requirements.txt
 uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 
-Swagger arayüzü: http://localhost:8000/docs. Plaka tespiti için Roboflow anahtarı gerekir (ortam değişkeni `ROBOFLOW_API_KEY`), ayrıntılar `server/README.md` içinde.
+Swagger arayüzü: http://localhost:8000/docs. Roboflow ile plaka tespiti için `ROBOFLOW_API_KEY` ortam değişkeni verilir; anahtar yoksa yerel yöntemler kullanılır. Ayrıntılar `server/README.md` içinde.
 
 **2. Panel** (`analytics/`), ayrı bir terminalde
 
@@ -70,7 +72,7 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Panel varsayılan olarak 30 günlük sentetik veriyle (`sim.db`) açılır. Canlı sunucuya bağlamak için `app.py` içindeki `DB_PATH` değişkeni `../server/parking.db` yapılır.
+Panel canlı veriyi sunucudan, sunucuya ulaşamazsa `server/parking.db` dosyasından okur. Tahmin bölümü 30 günlük sentetik veriyi (`sim.db`) kullanır. Sunucu olmadan denemek için `app.py` içindeki `DB_PATH` değişkeni `sim.db` yapılır.
 
 ## Ekip
 
@@ -80,18 +82,17 @@ Panel varsayılan olarak 30 günlük sentetik veriyle (`sim.db`) açılır. Canl
 | Kişi B | Yapay zeka ve backend: plaka tespiti, OCR, whitelist, FastAPI, SQLite | Yaren Naz Kahyaoğlu |
 | Kişi C | Veri ve analitik: sentetik veri, Prophet, Streamlit paneli, repo | Yaren Ceylan |
 
-## Proje durumu
+## Sistemin sundukları
 
-| İş | Durum |
+| Bileşen | İşlev |
 |---|---|
-| Sunucu: plaka tespiti, OCR, whitelist, SQLite, FastAPI | Tamam |
-| Analitik: sentetik veri, Prophet tahmini, Streamlit paneli | Tamam |
-| ESP32-CAM firmware (kamera, servo, LED, buzzer) | Kod yazıldı, maket üzerinde denenecek |
-| Sunucu ile ESP32 uçtan uca entegrasyon | Devam ediyor |
-| Plaka boyu ve süre ölçümleri (rapor tabloları) | Devam ediyor |
-| Proje raporu | Bölümler birleştiriliyor |
+| ESP32-CAM firmware | Görüntü yakalama, servo bariyer, LED ve buzzer kontrolü, IR sensörle çıkış algılama |
+| Sunucu | Otomatik kamera taraması, plaka tespiti, OCR, whitelist kontrolü, bariyer kararı ve olay kaydı |
+| Sunucu ile ESP32 entegrasyonu | HTTP üzerinden görüntü alma, bariyer ve ret komutları, çıkış sayacının izlenmesi |
+| Analitik | Sentetik veri üretimi, Prophet ile doluluk tahmini, anlık doluluğu gösteren Streamlit paneli |
+| Proje raporu | `docs/IOTProje_Rapor.docx` |
 
-Gerçek ESP32 ile çalıştırmak için `firmware/README.md` dosyasına bakın.
+Gerçek ESP32 ile çalıştırma adımları `firmware/README.md` dosyasındadır.
 
 ## Veri hakkında not
 

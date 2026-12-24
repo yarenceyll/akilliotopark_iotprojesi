@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-CAPACITY = 10
+CAPACITY = 4
 DAYS = 30
 SEED = 42
 DB_PATH = Path(__file__).resolve().parent / "sim.db"
@@ -66,7 +66,7 @@ def create_database(db_path: Path) -> sqlite3.Connection:
             matched INTEGER NOT NULL,
             event TEXT NOT NULL CHECK(event IN ('entry', 'exit', 'denied', 'unreadable', 'full')),
             confidence REAL NOT NULL,
-            occupancy INTEGER NOT NULL CHECK(occupancy >= 0 AND occupancy <= 10)
+            occupancy INTEGER NOT NULL CHECK(occupancy >= 0 AND occupancy <= 4)
         )
     """)
     conn.commit()
@@ -103,7 +103,7 @@ def generate_simulation():
 
     candidate_arrivals.sort()
 
-    # oları kronolojik olarak işle
+    # olayları kronolojik olarak işle
     scheduled_exits = []  # min-heap: (exit_ts, plate)
     inside_plates = set()
     occupancy = 0
@@ -163,7 +163,7 @@ def generate_simulation():
         plate = py_rng.choice(available_plates)
         conf = round(py_rng.uniform(0.86, 0.99), 2)
 
-        # kapasite doluysa 'full' yaz. occupancy değişmesin
+        # kapasite doluysa 'full' olayı yazılır, doluluk değişmez
         if occupancy >= CAPACITY:
             rows.append((
                 arr_ts.strftime("%Y-%m-%dT%H:%M:%S"),
@@ -207,7 +207,7 @@ def generate_simulation():
     )
     conn.commit()
 
-    #doğrulama özeti yazdır
+    # doğrulama özeti yazdır
     cur.execute("SELECT COUNT(*), MIN(occupancy), MAX(occupancy) FROM entry_log")
     total, min_occ, max_occ = cur.fetchone()
 

@@ -39,7 +39,8 @@ sequenceDiagram
 | `hardware.py` | ESP32 arayüzü (`capture_image`, `open_barrier`, `close_barrier`, `deny`), mock modu |
 | `config.py` | Ayarlar (ortam değişkeniyle değiştirilebilir) |
 | `ocr_eval.py` | Klasördeki fotoğraflarla OCR başarı testi, `ocr_results.csv` üretir |
-| `fake_esp32.py` | ESP32 gelmeden test için sahte ESP32 |
+| `fake_esp32.py` | Gerçek donanım olmadan test için sahte ESP32 |
+| `auto_entry.py` | `main.py` içindeki yerleşik otomatik taramaya alternatif, ayrı çalışan giriş tetikleyici. İkisi aynı anda çalıştırılmaz |
 | `test_images/` | Maket plakalarının sentetik test fotoğrafları |
 
 ## Kurulum
@@ -63,7 +64,7 @@ uvicorn main:app --host 0.0.0.0 --port 8000
 
 Swagger arayüzü: http://localhost:8000/docs
 
-Plaka tespiti için üç yol denenir, sırayla: yerel `models/plate.pt` (varsa), Roboflow bulut API'si (anahtar varsa), sabit kırpma bölgesi. Roboflow için anahtarı koda yazma, ortam değişkeni olarak ver:
+Plaka tespiti için dört yol denenir, sırayla: yerel `models/plate.pt` (varsa), Roboflow bulut API'si (anahtar varsa), parlak plaka konturu (OpenCV), sabit kırpma bölgesi. Roboflow için anahtarı koda yazma, ortam değişkeni olarak ver:
 
 ```
 $env:ROBOFLOW_API_KEY="anahtarın"      # PowerShell
@@ -74,12 +75,12 @@ export ROBOFLOW_API_KEY=anahtarın      # Linux/Mac
 
 | Değişken | Varsayılan | Anlamı |
 |---|---|---|
-| `CAPACITY` | 10 | Maketteki park yeri sayısı |
+| `CAPACITY` | 4 | Maketteki park yeri sayısı |
 | `MOCK_HARDWARE` | 1 | 1: sahte kamera ve bariyer, 0: gerçek ESP32 |
 | `ESP32_URL` | `http://192.168.1.50` | ESP32-CAM adresi |
 | `ROBOFLOW_API_KEY` | boş | Roboflow API anahtarı |
 | `DETECT_CONF` | 0.25 | Plaka tespit eşiği |
-| `OCR_MIN_CONF` | 0.40 | Okuma için en düşük güven |
+| `OCR_MIN_CONF` | 0.25 | Okuma için en düşük güven |
 | `MAX_EDIT_DISTANCE` | 2 | Whitelist eşleştirmede izin verilen en fazla karakter hatası |
 | `DB_PATH` | `server/parking.db` | Veritabanı dosyası |
 
@@ -92,6 +93,7 @@ export ROBOFLOW_API_KEY=anahtarın      # Linux/Mac
 | POST | `/exit?plate=34ABC123` | Çıkış simülasyonu |
 | GET | `/status` | `{"occupancy", "capacity", "free", "inside": [...]}` |
 | GET | `/logs?limit=20` | Son olaylar |
+| GET / POST | `/auto` | Otomatik tarama durumunu gösterir, `POST /auto?enabled=false` ile kapatır |
 | GET / POST / DELETE | `/plates` | Kayıtlı plakaları listele, ekle, sil |
 
 Giriş sonuçları: `entry`, `denied` (kayıtsız ya da zaten içeride), `full`, `unreadable`, `ignored` (8 sn içinde çift okuma).
@@ -148,8 +150,8 @@ Sunucu `/open` komutundan 4 sn sonra `/close` gönderir.
 
 - Küçük plakalar, gece ve yağmurlu görüntüler maket koşullarından çok daha zordur.
 - Zor görüntülerde okuma CPU'da yaklaşık 8 sn sürebilir.
-- Roboflow ücretsiz kotası vardır. Plaka bulunamazsa görüntü parçalara bölünüp tekrar denenir, bu tek fotoğraf için en çok 7 çağrı demektir.
-- Roboflow tespiti internet gerektirir. Bağlantı yoksa sabit kırpma bölgesine düşülür.
+- Roboflow ücretsiz kotası vardır. Her fotoğraf için tek çağrı yapılır.
+- Roboflow tespiti internet gerektirir. API hata verirse sunucu yeniden başlatılana kadar devre dışı kalır ve yerel yöntemler kullanılır.
 
 ## Atıf
 

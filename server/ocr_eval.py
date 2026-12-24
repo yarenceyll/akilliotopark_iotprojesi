@@ -1,7 +1,7 @@
 """OCR başarı oranı testi (rapordaki tablo için).
 
 Kullanım:
-    1) test_images/ klasörüne plaka fotoğraflarını koy. Dosya adı doğru plaka olsun:
+    1) test_images/ klasörüne plaka fotoğrafları eklenir. Dosya adı gerçek plaka olmalıdır:
        34ABC123.jpg, 34ABC123_gece.jpg, 06XY789_2.jpg  (ilk "_" öncesi plaka sayılır)
     2) python ocr_eval.py
 Çıktı: konsolda tablo + ocr_results.csv
@@ -26,7 +26,7 @@ def main():
     rows, ok, scored = [], 0, 0
     for f in files:
         truth = vision.normalize(f.stem.split("_")[0])
-        labeled = bool(PLATE_NAME.fullmatch(truth))      # adı plaka değilse sadece okunanı göster
+        labeled = bool(PLATE_NAME.fullmatch(truth))      # dosya adı plaka değilse yalnızca okunan değer gösterilir
         r = vision.read_plate(f.read_bytes())
         pred = r["plate"] or ""
         if labeled:
